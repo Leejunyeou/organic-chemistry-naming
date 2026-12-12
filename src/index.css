@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scrollbar-gutter: stable;
+  }
+  body {
+    /* 한국어 문장이 단어 중간에서 끊기지 않게 한다. */
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* 분자 카드: 지금 카드는 가운데, 앞뒤 카드는 양옆에 살짝 보인다. */
+.practice-stage {
+  container-type: inline-size;
+}
+.practice-track {
+  --card: min(17.5rem, 64cqw);
+  transform: translateX(calc(50cqw - var(--card) / 2 - var(--i) * (var(--card) + 1rem)));
+  transition: transform 0.35s ease;
+}
+.practice-card {
+  width: var(--card);
+}
+/* 타자에서 틀린 글자가 좌우로 흔들린다. */
+.typo-shake {
+  animation: typo-shake 0.32s ease-in-out;
+}
+@keyframes typo-shake {
+  20%,
+  60% {
+    transform: translateX(-0.16em);
+  }
+  40%,
+  80% {
+    transform: translateX(0.16em);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .typo-shake {
+    animation: none;
+  }
+  .practice-track {
+    transition: none;
+  }
+}
