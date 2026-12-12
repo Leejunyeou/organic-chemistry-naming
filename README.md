@@ -13,13 +13,9 @@ Node.js 22.18 이상과 pnpm이 필요합니다.
 
 `dist/` 폴더를 정적 호스팅(GitHub Pages, Netlify, Cloudflare Pages 등)에 그대로 올리면 됩니다. 서버는 필요 없습니다.
 
-## 배포 (GitHub Pages)
+## 배포 (Vercel)
 
-`main` 브랜치에 push하면 GitHub Actions(`.github/workflows/deploy.yml`)가 테스트와 빌드를 거쳐 GitHub Pages에 자동으로 올립니다. 진행 상황은 저장소의 **Actions** 탭에서 볼 수 있습니다.
-
-처음 한 번만 저장소 **Settings → Pages**에서 **Source**를 `GitHub Actions`로 바꿔 주세요. 빌드가 상대 경로(`base: './'`)라 저장소 이름이 바뀌어도 따로 고칠 것은 없습니다.
-
-사이트 주소: https://leejunyeou.github.io/organic-chemitry-naming/
+이 저장소를 Vercel 프로젝트로 연결하면 `main` 브랜치에 push할 때마다 자동으로 빌드되어 올라갑니다. 설정은 Vercel이 찾은 Vite 기본값을 그대로 씁니다.
 
 ## 어디를 고치면 되나요
 
