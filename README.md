@@ -27,6 +27,7 @@ Node.js 22.18 이상과 pnpm이 필요합니다.
 | `src/data/molecules.ts` | 분자 구조 그림 |
 | `src/grading.ts` | 정답 판정, 관용명 허용 목록, 오답 원인 분류 |
 | `src/typing.ts` | 받아쓰기 타자 판정(한글 조합, 한/영 자판) |
+| `src/highlight.ts` | 타자 화면에서 가리킨 이름 조각을 구조식에서 찾기 |
 | `src/bookmarks.tsx` | 북마크 저장과 버튼 |
 | `src/App.tsx`, `src/screens/` | 화면 |
 

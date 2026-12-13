@@ -5,8 +5,9 @@ import { DEEP_CONCEPTS, DEEP_FORMULAS, DEEP_MOLECULES } from './data/deepConcept
 import { EXTRA_ENTRIES } from './data/extraQuestions.ts';
 import type { MoleculeSpec } from './data/molecules.ts';
 import { diagnoseMistakeCategory, evaluateUserAnswer, getPrimaryTargetName } from './grading.ts';
+import { locateParts, nameParts } from './highlight.ts';
 import { alternativeStyles, fingerprint, parseName, toGraph, toKorean, type ParsedName } from './naming.ts';
-import { parseHash, toHash } from './routes.ts';
+import { pageFromHash, parseHash, toHash } from './routes.ts';
 import { bestTarget, keystrokes, molarMass, remainingText, trace } from './typing.ts';
 
 const questions = CHEMISTRY_UNITS.flatMap((u) => u.questions);
@@ -139,6 +140,7 @@ test('주소와 화면이 서로 변환된다', () => {
   assert.equal(parseHash('#home'), null);
   assert.equal(toHash('saved', 3), '#saved');
   assert.equal(parseHash('#saved'), null);
+  for (const page of ['home', 'review', 'saved'] as const) assert.equal(pageFromHash(toHash(page, 3)), page);
   assert.equal(parseHash('#unit-9-quiz'), null);
 });
 
@@ -340,4 +342,37 @@ test('입력 표시는 앞 문제에서 친 글자를 빼고 보여 준다', () 
   assert.equal(remainingText('프로페인2-메', used, 'ko'), '2-메');
   assert.equal(remainingText('프로페읺', used, 'ko'), 'ㅎ');
   assert.equal(remainingText('프로페인', used, 'ko'), '');
+});
+
+test('이름의 모든 조각이 그림의 원자에 연결된다', () => {
+  const show = (name: string) => {
+    const p = parseName('2-methylprop-1-ene')!;
+    const { atoms, bonds } = toGraph(p);
+    return nameParts(name, p).map((x) => [
+      name.slice(x.start, x.end),
+      x.atoms.map((a) => atoms[a].number ?? atoms[a].element).join(''),
+      x.bonds.map((b) => bonds[b].order).join('')
+    ]);
+  };
+  assert.deepEqual(show('2-메틸프로프-1-엔'), [['2', '2', ''], ['메틸', 'C', '1'], ['프로프', '123', '21'], ['1', '1', ''], ['엔', '12', '2']]);
+  assert.deepEqual(show('2-메틸-1-프로펜').map((x) => x[0]), ['2', '메틸', '1', '프로', '펜']);
+  assert.deepEqual(show('2-methyl-1-propene').map((x) => x[0]), ['2', 'methyl', '1', 'prop', 'ene']);
+
+  for (const q of questions) {
+    const { koreanName, iupacName } = answerOf(q);
+    const en = getPrimaryTargetName(iupacName);
+    const p = parseName(en)!;
+    const old = alternativeStyles(en);
+    for (const name of [getPrimaryTargetName(koreanName), en, ...old.ko, ...old.en]) {
+      const parts = nameParts(name, p);
+      assert.ok(parts.length, `${name}: 나눌 수 없음`);
+      const covered = new Set(parts.flatMap((x) => Array.from({ length: x.end - x.start }, (_, i) => x.start + i)));
+      [...name].forEach((c, i) => assert.equal(covered.has(i), !/[-, ]/.test(c) || name.slice(i - 3, i + 5) === 'oic acid', `${name}: ${i}번째 글자 ${c}`));
+      const marks = locateParts(parts, p, MOLECULES[q.moleculeId]);
+      marks.forEach((m, i) => assert.ok(m.length, `${name}: ${name.slice(parts[i].start, parts[i].end)}의 위치를 찾지 못함`));
+      // 조각을 모두 합치면 분자 전체가 된다.
+      assert.equal(new Set(parts.flatMap((x) => x.atoms)).size, toGraph(p).atoms.length, name);
+      assert.equal(new Set(parts.flatMap((x) => x.bonds)).size, toGraph(p).bonds.length, name);
+    }
+  }
 });

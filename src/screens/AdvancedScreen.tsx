@@ -1,7 +1,8 @@
 import type { FormEvent, RefObject } from 'react';
-import { AnswerFeedback, inputPlaceholder, LanguageModeSelector } from '../components.tsx';
+import { AnswerFeedback, inputPlaceholder } from '../components.tsx';
 import { MISTAKE_RULE_GUIDE } from '../grading.ts';
 import { IconArrowRight } from '../icons.tsx';
+import { LanguageMenu } from '../LanguageMenu.tsx';
 import type { AnswerEvaluation, LanguageMode, QuizQuestion } from '../types.ts';
 import { PracticeFrame } from './PracticeFrame.tsx';
 import { Explanation } from './QuizScreen.tsx';
@@ -46,7 +47,7 @@ export function AdvancedScreen({
       tone={!evaluation ? 'idle' : evaluation.status === 'wrong' ? 'wrong' : 'correct'}
       showNumbers={answered}
       onZoom={onZoom}
-      controls={<LanguageModeSelector mode={languageMode} onChange={onLanguage} />}
+      controls={<LanguageMenu mode={languageMode} onChange={onLanguage} />}
     >
         <h1 className="sr-only">이 분자의 이름은?</h1>
         <form onSubmit={onSubmit} className="flex gap-2 pt-5">

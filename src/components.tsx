@@ -2,45 +2,11 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { IconAlertTriangle, IconCheckCircle, IconX, IconXCircle } from './icons.tsx';
 import type { AnswerEvaluation, LanguageMode } from './types.ts';
 
-const LANGUAGE_LABELS: { id: LanguageMode; label: string }[] = [
-  { id: 'ko', label: '한글' },
-  { id: 'en', label: '영문' },
-  { id: 'mixed', label: '둘 다' }
-];
-
 export const inputPlaceholder: Record<LanguageMode, string> = {
   ko: '한글 이름',
   en: '영문 이름',
   mixed: '한글 또는 영문 이름'
 };
-
-export function LanguageModeSelector({
-  mode,
-  modes = ['ko', 'en', 'mixed'],
-  onChange
-}: {
-  mode: LanguageMode;
-  modes?: LanguageMode[];
-  onChange: (mode: LanguageMode) => void;
-}) {
-  return (
-    <div className="inline-flex rounded-lg bg-slate-100 p-1" role="group" aria-label="이름 언어">
-        {LANGUAGE_LABELS.filter((item) => modes.includes(item.id)).map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={mode === item.id}
-            onClick={() => onChange(item.id)}
-            className={`px-3 py-1 rounded-md text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 ${
-              mode === item.id ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
-    </div>
-  );
-}
 
 const FEEDBACK = {
   exact: {

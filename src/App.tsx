@@ -10,25 +10,22 @@ import {
   IconCheckCircle,
   IconEye,
   IconEyeOff,
-  IconHome,
   IconKeyboard,
   IconListChecks,
-  IconMenu,
-  IconPenTool,
   IconPlay,
   IconRotateCcw,
   IconTrash,
-  IconX,
   IconXCircle,
   SiteMark
 } from './icons.tsx';
 import { UnitSelect } from './UnitSelect.tsx';
 import { FormulaDisplay, MoleculeRenderer } from './Molecule.tsx';
-import { parseHash, toHash, type ViewMode } from './routes.ts';
+import { pageFromHash, parseHash, toHash, type ViewMode } from './routes.ts';
 import { AdvancedScreen } from './screens/AdvancedScreen.tsx';
 import { DeepConcepts } from './screens/DeepConcepts.tsx';
 import { TypingScreen } from './screens/TypingScreen.tsx';
 import { QuizScreen } from './screens/QuizScreen.tsx';
+import { ReviewScreen } from './screens/ReviewScreen.tsx';
 import { SavedScreen } from './screens/SavedScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
 import { LANGUAGE_KEY, MISTAKE_KEY, safeLoad, safeSave, SESSION_KEY, STORAGE_KEY } from './storage.ts';
@@ -93,17 +90,16 @@ const shouldIgnoreKey = (e: KeyboardEvent): boolean =>
   (e.key === 'Enter' && e.target instanceof Element && e.target.closest('button:not([data-next]), a') !== null);
 
 export function App() {
-  const [viewMode, setViewMode] = useState<ViewMode>(() => (window.location.hash === '#saved' ? 'saved' : 'home'));
+  const [viewMode, setViewMode] = useState<ViewMode>(() => pageFromHash(window.location.hash));
   const [selectedUnitId, setSelectedUnitId] = useState<number>(1);
-  const [languageMode, setLanguageMode] = useState<LanguageMode>(() => safeLoad<LanguageMode>(LANGUAGE_KEY, 'ko'));
+  const [languageMode, setLanguageMode] = useState<LanguageMode>(() => safeLoad<LanguageMode>(LANGUAGE_KEY, 'mixed'));
   const [progressMap, setProgressMap] = useState<Record<number, UnitProgress>>(() =>
     safeLoad(STORAGE_KEY, {})
   );
   const [lastSession, setLastSession] = useState<LastSessionState | null>(() => safeLoad(SESSION_KEY, null));
   const [mistakes, setMistakes] = useState<MistakeRecord[]>(() => safeLoad(MISTAKE_KEY, []));
 
-  // 모바일 메뉴 & 모달 상태
-  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  // 모달 상태
   const [zoomModal, setZoomModal] = useState<{ moleculeId: string; showNumbers: boolean } | null>(null);
   const [resetModalMode, setResetModalMode] = useState<'none' | 'all' | 'unit'>('none');
 
@@ -124,7 +120,6 @@ export function App() {
   const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const [userAnswers, setUserAnswers] = useState<Record<string, string>>({});
   const [isRetryWrongMode, setIsRetryWrongMode] = useState<boolean>(false);
-  const [quizLanguage, setQuizLanguage] = useState<LanguageMode>('mixed');
   const [showQuizNumbers, setShowQuizNumbers] = useState<boolean>(false);
 
   // 심화 테스트 상태
@@ -248,7 +243,6 @@ export function App() {
     setGuidedFeedback(null);
     setGuidedCompleted(false);
     setShowConceptNumbers(true);
-    setMobileMenuOpen(false);
     setViewMode('concept');
     updateSession(unitId, 'concept', 0);
 
@@ -270,7 +264,6 @@ export function App() {
     setSelectedUnitId(unitId);
     setTypingIndex(safeIdx);
     setTypingCompletedView(false);
-    setMobileMenuOpen(false);
     setViewMode('typing');
     updateSession(unitId, 'typing', safeIdx);
     scrollToTop();
@@ -296,7 +289,6 @@ export function App() {
     setUserAnswers(answers);
     setIsRetryWrongMode(retryMode);
     setShowQuizNumbers(false);
-    setMobileMenuOpen(false);
     setViewMode('quiz');
     if (!retryMode) updateSession(unitId, 'quiz', safeIdx, { questionIds: qList.map((q) => q.id), quizAnswers: answers });
     scrollToTop();
@@ -323,7 +315,6 @@ export function App() {
     setAdvUserAnswers(answers);
     setAdvNotice(null);
     setAdvRetryMode(retryMode);
-    setMobileMenuOpen(false);
     setViewMode('advanced');
     if (!retryMode) updateSession(unitId, 'advanced', safeIdx, { questionIds: qList.map((q) => q.id), advAnswers: answers });
     scrollToTop();
@@ -372,19 +363,18 @@ export function App() {
     else handleStartAdvanced(unitId);
   };
 
+  const startReview = () => {
+    const set = homeStats.reviewQuestions.slice(0, SET_SIZE);
+    if (set.length) handleStartAdvanced(set[0].unitId, set, true);
+  };
+
   const openZoom = (moleculeId: string, showNumbers: boolean) => setZoomModal({ moleculeId, showNumbers });
 
-  const goHome = () => {
-    setViewMode('home');
-    setMobileMenuOpen(false);
+  const goTo = (page: 'home' | 'review' | 'saved') => {
+    setViewMode(page);
     scrollToTop();
   };
-
-  const goSaved = () => {
-    setViewMode('saved');
-    setMobileMenuOpen(false);
-    scrollToTop();
-  };
+  const goHome = () => goTo('home');
 
   const changeLanguage = (mode: LanguageMode) => {
     setLanguageMode(mode);
@@ -398,8 +388,7 @@ export function App() {
   const openFromHash = () => {
     const target = parseHash(window.location.hash);
     if (!target) {
-      if (window.location.hash === '#saved') goSaved();
-      else goHome();
+      goTo(pageFromHash(window.location.hash));
       return;
     }
     window.history.replaceState(null, '', toHash(target.mode, target.unitId));
@@ -428,7 +417,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    const page = viewMode === 'home' ? '' : viewMode === 'saved' ? '저장한 물질' : currentUnit.title;
+    const page = viewMode === 'home' ? '' : viewMode === 'saved' ? '저장한 물질' : viewMode === 'review' ? '복습' : currentUnit.title;
     document.title = page ? `${page} · 유기화학 명명법` : '유기화학 명명법';
   }, [viewMode, currentUnit.title]);
 
@@ -725,7 +714,7 @@ export function App() {
       .filter(([, cnt]) => cnt > 0)
       .sort((a, b) => b[1] - a[1]);
 
-    // 복습 추천 문제 (최근 틀린 문항 최대 4개)
+    // 복습할 문제 (최근 틀린 것부터)
     const reviewQuestionIds = Array.from(
       new Set([
         ...mistakes
@@ -734,7 +723,7 @@ export function App() {
           .map((m) => m.questionId),
         ...Object.values(progressMap).flatMap((p) => p.wrongQuestionIds)
       ])
-    ).slice(0, SET_SIZE);
+    );
     const reviewQuestions = reviewQuestionIds
       .map((id) => allQuestionsMap[id])
       .filter((q): q is QuizQuestion => Boolean(q));
@@ -746,6 +735,7 @@ export function App() {
       overallPercent,
       avgAccuracy,
       topMistake: sortedMistakeCategories[0] || null,
+      mistakeCategories: sortedMistakeCategories,
       reviewQuestions,
       hasAnyProgress
     };
@@ -852,7 +842,7 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-white text-slate-900 flex flex-col font-sans antialiased overflow-x-hidden">
-      {/* 상단 네비게이션 바 (모바일 햄버거 메뉴 지원) */}
+      {/* 전역 메뉴는 세 개뿐이다. 개념·타자·퀴즈·심화는 단원 안의 단계 바에서 오간다. */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           <button
@@ -861,119 +851,32 @@ export function App() {
             className="flex items-center gap-2.5 text-left group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 rounded-lg p-1"
           >
             <SiteMark />
-            <span className="font-bold text-base sm:text-lg tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors">
+            <span className="hidden min-[360px]:inline whitespace-nowrap font-bold text-base sm:text-lg tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors">
               유기화학 명명법
             </span>
           </button>
 
-          {/* 데스크톱 상단 메뉴 */}
-          <nav className="hidden min-[840px]:flex items-center gap-1" aria-label="주요 메뉴">
-            <button
-              type="button"
-              onClick={goHome}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'home' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconHome className="w-4 h-4" />
-              <span>홈</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleOpenConcept(selectedUnitId)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'concept' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconBookOpen className="w-4 h-4" />
-              <span>개념 학습</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleStartTyping(selectedUnitId)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'typing' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconKeyboard className="w-4 h-4" />
-              <span>타자 학습실</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleStartQuiz(selectedUnitId)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'quiz' || viewMode === 'result'
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconListChecks className="w-4 h-4" />
-              <span>객관식 퀴즈</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleStartAdvanced(selectedUnitId)}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'advanced' || viewMode === 'advanced-result'
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconPenTool className="w-4 h-4" />
-              <span>심화 테스트</span>
-            </button>
-            <button
-              type="button"
-              onClick={goSaved}
-              className={`px-3 py-2 rounded-lg text-sm font-medium flex items-center gap-1.5 ${
-                viewMode === 'saved' ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <IconBookmark className="w-4 h-4" />
-              <span>북마크</span>
-            </button>
-          </nav>
-
-          {/* 모바일 햄버거 버튼 */}
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? '메뉴 닫기' : '메뉴 열기'}
-            className="min-[840px]:hidden p-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-          >
-            {mobileMenuOpen ? <IconX className="w-5 h-5" /> : <IconMenu className="w-5 h-5" />}
-          </button>
-        </div>
-
-        {/* 모바일 드롭다운 메뉴 */}
-        {mobileMenuOpen && (
-          <nav
-            aria-label="모바일 메뉴"
-            className="min-[840px]:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-1.5"
-          >
+          <nav className="flex items-center sm:gap-1" aria-label="주요 메뉴">
             {[
-              { label: '홈', active: viewMode === 'home', icon: <IconHome />, action: goHome },
-              { label: '개념 학습', active: viewMode === 'concept', icon: <IconBookOpen />, action: () => handleOpenConcept(selectedUnitId) },
-              { label: '타자 학습실', active: viewMode === 'typing', icon: <IconKeyboard />, action: () => handleStartTyping(selectedUnitId) },
-              { label: '객관식 퀴즈', active: viewMode === 'quiz' || viewMode === 'result', icon: <IconListChecks />, action: () => handleStartQuiz(selectedUnitId) },
-              { label: '심화 테스트', active: viewMode === 'advanced' || viewMode === 'advanced-result', icon: <IconPenTool />, action: () => handleStartAdvanced(selectedUnitId) },
-              { label: '북마크', active: viewMode === 'saved', icon: <IconBookmark />, action: goSaved }
-            ].map((item) => (
+              { label: '학습', active: viewMode !== 'review' && viewMode !== 'saved', Icon: IconBookOpen, page: 'home' as const },
+              { label: '복습', active: viewMode === 'review', Icon: IconRotateCcw, page: 'review' as const },
+              { label: '북마크', active: viewMode === 'saved', Icon: IconBookmark, page: 'saved' as const }
+            ].map(({ label, active, Icon, page }) => (
               <button
-                key={item.label}
+                key={page}
                 type="button"
-                onClick={item.action}
-                className={`w-full px-3.5 py-3 rounded-lg text-left text-sm font-semibold flex items-center gap-2.5 ${
-                  item.active ? 'bg-blue-50 text-blue-700' : 'text-slate-800 hover:bg-slate-50'
+                onClick={() => goTo(page)}
+                aria-current={active ? 'page' : undefined}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 sm:px-3 ${
+                  active ? 'bg-blue-50 font-semibold text-blue-700' : 'text-slate-700 hover:bg-slate-100'
                 }`}
               >
-                {item.icon}
-                <span>{item.label}</span>
+                <Icon className="hidden h-4 w-4 sm:block" />
+                <span>{label}</span>
               </button>
             ))}
           </nav>
-        )}
+        </div>
       </header>
 
       {/* 메인 콘텐츠 */}
@@ -1047,8 +950,8 @@ export function App() {
                   </div>
                   <div className="border border-slate-200 rounded-xl p-4 bg-white">
                     <div className="text-xs font-semibold text-slate-500 mb-1">평균 최고 정답률</div>
-                    <div className="text-2xl font-bold text-blue-700">
-                      {homeStats.avgAccuracy !== null ? `${homeStats.avgAccuracy}%` : '기록 없음'}
+                    <div className={`text-2xl font-bold ${homeStats.avgAccuracy !== null ? 'text-blue-700' : 'text-slate-400'}`}>
+                      {homeStats.avgAccuracy !== null ? `${homeStats.avgAccuracy}%` : '-'}
                     </div>
                   </div>
                   <div className="border border-slate-200 rounded-xl p-4 bg-white">
@@ -1060,7 +963,7 @@ export function App() {
                         </div>
                       </>
                     ) : (
-                      <div className="text-lg font-bold text-green-700">없음</div>
+                      <div className="text-2xl font-bold text-slate-400">-</div>
                     )}
                   </div>
                 </div>
@@ -1072,13 +975,7 @@ export function App() {
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        handleStartAdvanced(
-                          homeStats.reviewQuestions[0].unitId,
-                          homeStats.reviewQuestions,
-                          true
-                        )
-                      }
+                      onClick={startReview}
                       className="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold shrink-0"
                     >
                       다시 풀기
@@ -1148,12 +1045,23 @@ export function App() {
           </div>
         )}
 
+        {viewMode === 'review' && (
+          <ReviewScreen
+            questions={homeStats.reviewQuestions}
+            mistakes={mistakes}
+            categories={homeStats.mistakeCategories}
+            setSize={SET_SIZE}
+            onStart={startReview}
+            onZoom={openZoom}
+          />
+        )}
+
+        {viewMode === 'saved' && <SavedScreen questions={allQuestionsMap} onZoom={openZoom} />}
+
         {/* ================================================================
             2. 개념 학습 화면 (CONCEPT VIEW)
             - 범위/예외 명시, 규칙→구조→정답→오답→이유, 비교 문제, 4단계 능동 풀이
         ================================================================ */}
-        {viewMode === 'saved' && <SavedScreen questions={allQuestionsMap} onZoom={openZoom} />}
-
         {viewMode === 'concept' && (
           <div className="space-y-8">
             {renderUnitStepper('concept')}
@@ -1516,8 +1424,8 @@ export function App() {
             <QuizScreen
               questions={activeQuestions}
               index={currentQuestionIndex}
-              language={quizLanguage}
-              onLanguage={setQuizLanguage}
+              language={languageMode}
+              onLanguage={changeLanguage}
               selectedOptionId={selectedOptionId}
               showNumbers={showQuizNumbers}
               onToggleNumbers={() => setShowQuizNumbers((p) => !p)}

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { LanguageModeSelector } from '../components.tsx';
 import { IconArrowRight, IconCheckCircle, IconXCircle } from '../icons.tsx';
+import { LanguageMenu } from '../LanguageMenu.tsx';
 import type { LanguageMode, QuizQuestion } from '../types.ts';
 import { PracticeFrame } from './PracticeFrame.tsx';
 
@@ -47,7 +47,7 @@ export function QuizScreen({
       showNumbers={showNumbers}
       onToggleNumbers={onToggleNumbers}
       onZoom={onZoom}
-      controls={<LanguageModeSelector mode={language} onChange={onLanguage} />}
+      controls={<LanguageMenu mode={language} onChange={onLanguage} />}
     >
         <h1 className="sr-only">이 분자의 이름은?</h1>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-5">

@@ -1,6 +1,7 @@
 import { Fragment } from 'react';
 import { MOLECULES } from './data/course.ts';
 import type { BondDef } from './data/molecules.ts';
+import type { Mark } from './highlight.ts';
 import { IconZoomIn } from './icons.tsx';
 
 export function FormulaDisplay({ formula, className = '' }: { formula: string; className?: string }) {
@@ -78,11 +79,14 @@ const renderBond = (b: BondDef, idx: number) => {
 export function MoleculeRenderer({
   moleculeId,
   showNumbers = false,
+  highlight,
   onZoom,
   size = 'md'
 }: {
   moleculeId: string;
   showNumbers?: boolean;
+  /** 구조식 뒤에 형광펜처럼 칠할 자리 */
+  highlight?: Mark[];
   onZoom?: (moleculeId: string, showNumbers: boolean) => void;
   size?: 'sm' | 'md' | 'lg';
 }) {
@@ -106,6 +110,9 @@ export function MoleculeRenderer({
         role="img"
         aria-label={spec.description}
       >
+        {highlight?.map((m, i) => (
+          <line key={`mark-${i}`} {...m} stroke="#fde047" strokeWidth="20" strokeLinecap="round" />
+        ))}
         {spec.bonds.map((b, i) => renderBond(b, i))}
         {[...(spec.ring ? [spec.ring] : []), ...(spec.extraRings ?? [])].map((ring, i) => (
           <circle key={i} cx={ring.cx} cy={ring.cy} r={ring.r} fill="none" stroke="#0f172a" strokeWidth="2" />

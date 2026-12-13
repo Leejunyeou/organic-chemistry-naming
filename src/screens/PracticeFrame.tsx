@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { BookmarkButton } from '../bookmarks.tsx';
 import { IconEye, IconEyeOff, IconZoomIn } from '../icons.tsx';
+import type { Mark } from '../highlight.ts';
 import { FormulaDisplay, MoleculeRenderer } from '../Molecule.tsx';
 import type { QuizQuestion } from '../types.ts';
 import { molarMass } from '../typing.ts';
@@ -16,6 +17,7 @@ export function PracticeFrame({
   tone = 'idle',
   showNumbers,
   onToggleNumbers,
+  highlight,
   onZoom,
   onCard,
   children
@@ -27,6 +29,8 @@ export function PracticeFrame({
   tone?: keyof typeof TONE;
   showNumbers: boolean;
   onToggleNumbers?: () => void;
+  /** 지금 카드의 구조식에서 칠할 자리 */
+  highlight?: Mark[];
   onZoom: (moleculeId: string, showNumbers: boolean) => void;
   /** 카드를 눌렀을 때. 없으면 앞뒤 카드는 보이기만 한다. */
   onCard?: (index: number) => void;
@@ -98,7 +102,7 @@ export function PracticeFrame({
                   {active && <BookmarkButton id={q.id} />}
                   <span className="pl-1 font-mono text-xs text-slate-500">{String(i + 1).padStart(2, '0')}</span>
                 </div>
-                <MoleculeRenderer moleculeId={q.moleculeId} showNumbers={active && showNumbers} />
+                <MoleculeRenderer moleculeId={q.moleculeId} showNumbers={active && showNumbers} highlight={active ? highlight : undefined} />
                 <div className="mt-1 flex items-center justify-between border-t border-dashed border-slate-300 pt-2 font-mono text-xs">
                   <FormulaDisplay formula={q.formula} className="text-slate-900" />
                   <span className="text-slate-500">{molarMass(q.formula).toFixed(2)} g/mol</span>
