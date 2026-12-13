@@ -1,4 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { MOLECULES } from '../data/course.ts';
+import { groupMarks } from '../data/groupQuestions.ts';
 import { IconArrowRight, IconCheckCircle, IconXCircle } from '../icons.tsx';
 import { LanguageMenu } from '../LanguageMenu.tsx';
 import type { LanguageMode, QuizQuestion } from '../types.ts';
@@ -33,6 +35,10 @@ export function QuizScreen({
   const isCorrect = selectedOptionId === question.correctOptionId;
   const correctOption = question.options.find((o) => o.id === question.correctOptionId);
 
+  const group = question.group;
+  const marks = useMemo(() => groupMarks(question, MOLECULES[question.moleculeId]), [question]);
+  const prompt = !group ? '이 분자의 이름은?' : group.kind === 'main' ? '이 분자의 주요 작용기는?' : '노란색으로 칠해진 부분은 무엇일까요?';
+
   // 보기가 비활성화되면 초점이 사라지므로 다음 버튼으로 옮긴다.
   useEffect(() => {
     if (answered) nextRef.current?.focus({ preventScroll: true });
@@ -44,13 +50,15 @@ export function QuizScreen({
       index={index}
       tag={(q) => `${q.unitId}단원`}
       tone={!answered ? 'idle' : isCorrect ? 'correct' : 'wrong'}
-      showNumbers={showNumbers}
-      onToggleNumbers={onToggleNumbers}
+      // 역할 문제는 어디가 모체인지 보여야 하므로 번호를 항상 켠다.
+      showNumbers={showNumbers || group?.kind === 'role'}
+      onToggleNumbers={group?.kind === 'role' ? undefined : onToggleNumbers}
+      highlight={group && (group.kind === 'role' || answered) ? marks : undefined}
       onZoom={onZoom}
       controls={<LanguageMenu mode={language} onChange={onLanguage} />}
     >
-        <h1 className="sr-only">이 분자의 이름은?</h1>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-5">
+        <h1 className="pt-3 text-center text-base font-bold text-slate-900">{prompt}</h1>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           {question.options.map((opt, i) => {
             const correct = opt.id === question.correctOptionId;
             const selected = opt.id === selectedOptionId;
@@ -99,7 +107,14 @@ export function QuizScreen({
                   {isCorrect ? '정답입니다!' : `오답입니다. 정답은 ${language === 'en' ? correctOption?.iupacName : correctOption?.koreanName}입니다.`}
                 </span>
               </div>
-              <Explanation question={question} />
+              {group ? (
+                <div className="p-3 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-700">
+                  <p className="break-keep">{group.reason}</p>
+                  <div className="mt-3 pt-3 border-t border-slate-200 font-bold text-slate-900">{group.name}</div>
+                </div>
+              ) : (
+                <Explanation question={question} />
+              )}
             </div>
           )}
         </div>

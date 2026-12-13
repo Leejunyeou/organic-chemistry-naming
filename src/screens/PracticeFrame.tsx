@@ -99,7 +99,7 @@ export function PracticeFrame({
                       <IconZoomIn />
                     </button>
                   )}
-                  {active && <BookmarkButton id={q.id} />}
+                  {active && <BookmarkButton id={q.group?.baseId ?? q.id} />}
                   <span className="pl-1 font-mono text-xs text-slate-500">{String(i + 1).padStart(2, '0')}</span>
                 </div>
                 <MoleculeRenderer moleculeId={q.moleculeId} showNumbers={active && showNumbers} highlight={active ? highlight : undefined} />

@@ -5,6 +5,7 @@ import { DEEP_CONCEPTS, DEEP_FORMULAS, DEEP_MOLECULES } from './data/deepConcept
 import { EXTRA_ENTRIES } from './data/extraQuestions.ts';
 import type { MoleculeSpec } from './data/molecules.ts';
 import { ALKYL_ROW, FUNCTIONAL_GROUPS, GROUP_LESSONS, GROUP_MOLECULES, rolePieces } from './data/functionalGroups.ts';
+import { GROUP_COUNT, groupMarks, groupQuestionIds, mixGroupQuestions, toGroupQuestion } from './data/groupQuestions.ts';
 import { drawSet, SET_SIZE } from './draw.ts';
 import { diagnoseMistakeCategory, evaluateUserAnswer, getPrimaryTargetName } from './grading.ts';
 import { locateParts, nameParts } from './highlight.ts';
@@ -472,4 +473,41 @@ test('모든 단원이 작용기와 치환기를 구분해 설명한다', () => 
   assert.equal(role('butan-2-ol', '2-올'), '작용기');
   assert.equal(role('4-hydroxybutan-2-one', '4-하이드록시'), '작용기이자 치환기');
   assert.equal(role('2-methylpropane', '2-메틸'), '치환기');
+});
+
+test('작용기 문제가 이름의 구조와 맞고 보기가 겹치지 않는다', () => {
+  for (const u of CHEMISTRY_UNITS) {
+    const usable = u.questions.filter((q) => groupQuestionIds(q).length > 0);
+    assert.ok(usable.length >= 25, `${u.id}단원 ${usable.length}`);
+    for (const q of usable) {
+      for (const id of groupQuestionIds(q)) {
+        const g = toGroupQuestion(q, id);
+        assert.equal(g.id, id);
+        assert.equal(g.group!.baseId, q.id);
+        assert.equal(new Set(g.options.map((o) => o.koreanName)).size, 4, id);
+        assert.equal(g.options.filter((o) => o.id === g.correctOptionId).length, 1, id);
+        for (const o of g.options) assert.equal(Boolean(o.wrongReason), o.id !== g.correctOptionId, `${id} ${o.id}`);
+        assert.ok(groupMarks(g, MOLECULES[g.moleculeId]).length > 0, id);
+      }
+    }
+  }
+  const find = (en: string) => questions.find((q) => q.options.find((o) => o.id === q.correctOptionId)!.iupacName === en)!;
+  const main = (en: string) => toGroupQuestion(find(en), `${find(en).id}#main`);
+  assert.equal(main('4-hydroxybutan-2-one').correctOptionId, 'one');
+  assert.match(main('4-hydroxybutan-2-one').options.find((o) => o.id === 'ol')!.wrongReason!, /순위가 낮습니다/);
+  assert.match(main('2-chloropropanoic acid').options.find((o) => o.id === 'halogen')!.wrongReason!, /접미어가 없는/);
+});
+
+test('퀴즈 한 회차에 작용기 문제를 섞어도 분자와 문제 수는 그대로다', () => {
+  for (const u of CHEMISTRY_UNITS) {
+    for (let i = 0; i < 20; i++) {
+      const { set } = drawSet(u.questions, []);
+      const mixed = mixGroupQuestions(set);
+      assert.deepEqual(mixed.map((q) => q.group?.baseId ?? q.id), set.map((q) => q.id));
+      const usable = set.filter((q) => groupQuestionIds(q).length > 0).length;
+      assert.equal(mixed.filter((q) => q.group).length, Math.min(GROUP_COUNT, usable));
+      // 이어서 풀 때 저장한 id로 같은 문제를 되살릴 수 있다.
+      for (const q of mixed) assert.deepEqual(toGroupQuestion(set.find((s) => s.id === q.id.split('#')[0])!, q.id), q);
+    }
+  }
 });
