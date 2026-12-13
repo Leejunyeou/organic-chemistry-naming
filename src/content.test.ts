@@ -4,6 +4,7 @@ import { CHEMISTRY_UNITS, MOLECULES } from './data/course.ts';
 import { DEEP_CONCEPTS, DEEP_FORMULAS, DEEP_MOLECULES } from './data/deepConcepts.ts';
 import { EXTRA_ENTRIES } from './data/extraQuestions.ts';
 import type { MoleculeSpec } from './data/molecules.ts';
+import { ALKYL_ROW, FUNCTIONAL_GROUPS, GROUP_LESSONS, GROUP_MOLECULES, rolePieces } from './data/functionalGroups.ts';
 import { drawSet, SET_SIZE } from './draw.ts';
 import { diagnoseMistakeCategory, evaluateUserAnswer, getPrimaryTargetName } from './grading.ts';
 import { locateParts, nameParts } from './highlight.ts';
@@ -243,7 +244,7 @@ test('"번호·순서만 틀린" 보기만 정답과 같은 분자다', () => {
 });
 
 test('번호가 결합선·원자 표지와 겹치지 않고 그림이 화면 안에 있다', () => {
-  const generated = [...questions.filter((x) => x.id.includes('-x-')).map((q) => q.moleculeId), ...Object.keys(DEEP_MOLECULES)];
+  const generated = [...questions.filter((x) => x.id.includes('-x-')).map((q) => q.moleculeId), ...Object.keys(DEEP_MOLECULES), ...Object.keys(GROUP_MOLECULES)];
   for (const id of generated) {
     const s = MOLECULES[id];
     for (const n of s.numbers) {
@@ -450,4 +451,25 @@ test('퀴즈·심화는 40문제가 한 번씩 다 나온 뒤에야 반복된다
   // 순서도 문제 은행 순서가 아니라 섞여 나온다.
   const orders = new Set(Array.from({ length: 20 }, () => drawSet(bank.slice(0, 10), []).set.map((q) => q.id).join()));
   assert.ok(orders.size > 1);
+});
+
+test('모든 단원이 작용기와 치환기를 구분해 설명한다', () => {
+  const names = new Set([...FUNCTIONAL_GROUPS, ALKYL_ROW].map((g) => g.name));
+  assert.deepEqual(FUNCTIONAL_GROUPS.flatMap((g) => (typeof g.rank === 'number' ? [g.rank] : [])), Array.from({ length: 13 }, (_, i) => i + 1));
+  for (const u of CHEMISTRY_UNITS) {
+    const lesson = GROUP_LESSONS[u.id];
+    assert.ok(lesson.groups.every((g) => names.has(g)), String(u.id));
+    for (const [en] of lesson.pair) {
+      const { name, pieces } = rolePieces(en);
+      assert.equal(pieces.map((x) => x.text).join(''), name.replace(/([가-힣])-(?=\d)/g, '$1'), en);
+      const marks = locateParts(pieces.map((x) => x.part), parseName(en)!, MOLECULES[`group:${en}`]);
+      assert.ok(marks.every((m) => m.length > 0), en);
+    }
+    assert.equal(lesson.checks.length, 3);
+    for (const c of lesson.checks) assert.ok(c.options[c.answer] && new Set(c.options).size === 3 && MOLECULES[c.moleculeId!], c.question);
+  }
+  const role = (en: string, text: string) => rolePieces(en).pieces.find((x) => x.text === text)?.role;
+  assert.equal(role('butan-2-ol', '2-올'), '작용기');
+  assert.equal(role('4-hydroxybutan-2-one', '4-하이드록시'), '작용기이자 치환기');
+  assert.equal(role('2-methylpropane', '2-메틸'), '치환기');
 });

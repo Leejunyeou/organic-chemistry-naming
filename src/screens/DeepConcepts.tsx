@@ -3,7 +3,7 @@ import { DEEP_CONCEPTS, type DeepCheck } from '../data/deepConcepts.ts';
 import { IconAlertTriangle, IconCheckCircle, IconXCircle } from '../icons.tsx';
 import { FormulaDisplay, MoleculeRenderer } from '../Molecule.tsx';
 
-type Zoom = (moleculeId: string, showNumbers: boolean) => void;
+export type Zoom = (moleculeId: string, showNumbers: boolean) => void;
 
 export function DeepConcepts({ unitId, onZoom }: { unitId: number; onZoom: Zoom }) {
   const { topics, checks } = DEEP_CONCEPTS[unitId];
@@ -11,7 +11,7 @@ export function DeepConcepts({ unitId, onZoom }: { unitId: number; onZoom: Zoom 
     <>
       <section id="sec-deep" className="space-y-4 scroll-mt-20">
         <div>
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">5. 심화 개념</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">6. 심화 개념</h2>
         </div>
         <div className="space-y-3">
           {topics.map((topic, i) => (
@@ -87,7 +87,7 @@ export function DeepConcepts({ unitId, onZoom }: { unitId: number; onZoom: Zoom 
       </section>
 
       <section id="sec-checks" className="border border-blue-200 rounded-xl p-5 sm:p-6 bg-blue-50/30 space-y-6 scroll-mt-20">
-        <h2 className="text-lg font-bold text-slate-900">6. 심화 확인 문제</h2>
+        <h2 className="text-lg font-bold text-slate-900">7. 심화 확인 문제</h2>
         {checks.map((c, i) => (
           <Check key={c.question} check={c} index={i} onZoom={onZoom} />
         ))}
@@ -96,7 +96,7 @@ export function DeepConcepts({ unitId, onZoom }: { unitId: number; onZoom: Zoom 
   );
 }
 
-function Check({ check, index, onZoom }: { check: DeepCheck; index: number; onZoom: Zoom }) {
+export function Check({ check, index, onZoom }: { check: DeepCheck; index: number; onZoom: Zoom }) {
   const [picked, setPicked] = useState<number | null>(null);
   const answered = picked !== null;
   const correct = picked === check.answer;
