@@ -22,12 +22,12 @@ export interface ParsedName {
   esterAlkyl: number;
 }
 
-const STEMS = ['meth', 'eth', 'prop', 'but', 'pent', 'hex', 'hept', 'oct'];
-const KO_AN = ['메탄', '에탄', '프로판', '뷰탄', '펜탄', '헥산', '헵탄', '옥탄'];
-const KO_ANE = ['메테인', '에테인', '프로페인', '뷰테인', '펜테인', '헥세인', '헵테인', '옥테인'];
-const KO_ENE = ['', '에텐', '프로펜', '뷰텐', '펜텐', '헥센', '헵텐', '옥텐'];
-const KO_YNE = ['', '에타인', '프로파인', '뷰타인', '펜타인', '헥사인', '헵타인', '옥타인'];
-const KO_BARE = ['', '에트', '프로프', '뷰트', '펜트', '헥스', '헵트', '옥트'];
+const STEMS = ['meth', 'eth', 'prop', 'but', 'pent', 'hex', 'hept', 'oct', 'non', 'dec'];
+const KO_AN = ['메탄', '에탄', '프로판', '뷰탄', '펜탄', '헥산', '헵탄', '옥탄', '노난', '데칸'];
+const KO_ANE = ['메테인', '에테인', '프로페인', '뷰테인', '펜테인', '헥세인', '헵테인', '옥테인', '노네인', '데케인'];
+const KO_ENE = ['', '에텐', '프로펜', '뷰텐', '펜텐', '헥센', '헵텐', '옥텐', '노넨', '데센'];
+const KO_YNE = ['', '에타인', '프로파인', '뷰타인', '펜타인', '헥사인', '헵타인', '옥타인', '노나인', '데카인'];
+const KO_BARE = ['', '에트', '프로프', '뷰트', '펜트', '헥스', '헵트', '옥트', '논', '데크'];
 const KO_SUFFIX: Partial<Record<Suffix, string>> = {
   ol: '올', al: '알', one: '온', acid: '산', oate: '오에이트', amide: '아마이드', amine: '아민', nitrile: '나이트릴'
 };
@@ -39,7 +39,7 @@ const ALKYL = ['methyl', 'ethyl', 'propyl', 'butyl'];
 export const KO_SUBSTITUENT: Record<string, string> = {
   methyl: '메틸', ethyl: '에틸', propyl: '프로필', butyl: '뷰틸',
   fluoro: '플루오로', chloro: '클로로', bromo: '브로모', iodo: '아이오도', nitro: '나이트로',
-  methoxy: '메톡시', ethoxy: '에톡시'
+  methoxy: '메톡시', ethoxy: '에톡시', hydroxy: '하이드록시', amino: '아미노', oxo: '옥소'
 };
 const KO_MULTIPLIER = ['', '', '다이', '트라이', '테트라'];
 const EN_MULTIPLIER = ['', '', 'di', 'tri', 'tetra'];
@@ -48,7 +48,7 @@ const SUBSTITUENT_RE = new RegExp(
   `^(?:(\\d(?:,\\d)*)-)?(di|tri|tetra)?(${Object.keys(KO_SUBSTITUENT).join('|')})-?`
 );
 const PARENT_RE =
-  /^(cyclo)?(meth|eth|prop|but|pent|hex|hept|oct)(ane$|(?:-(\d)-)?(?:ene|yne)$|an(?:-(\d)-)?(?:ol|one|amine)$|anal$|anoic acid$|anoate$|anamide$|anenitrile$)/;
+  /^(cyclo)?(meth|eth|prop|but|pent|hex|hept|oct|non|dec)(ane$|(?:-(\d)-)?(?:ene|yne)$|an(?:-(\d)-)?(?:ol|one|amine)$|anal$|anoic acid$|anoate$|anamide$|anenitrile$)/;
 
 export function parseName(input: string): ParsedName | null {
   let rest = input;
@@ -125,8 +125,18 @@ export function alternativeStyles(iupacName: string): { en: string[]; ko: string
   const unsaturated = p.suffix === 'ene' || p.suffix === 'yne';
   const tailEn = unsaturated ? p.suffix : EN_SUFFIX[p.suffix];
   return {
-    en: [`${prefixEn}${prefixEn ? '-' : ''}${p.locant}-${stem}${tailEn}`],
+    en: [`${prefixEn}${prefixEn ? '-' : ''}${p.locant}-${p.cyclo ? 'cyclo' : ''}${stem}${tailEn}`],
     ko: [`${koPrefix(p)}${p.substituents.length ? '-' : ''}${p.locant}-${koreanParent(p)}`]
+  };
+}
+
+/** 고리에서 생략한 1번을 모두 적은 표기: 2-methylcyclohexanol → 2-methylcyclohexan-1-ol */
+export function spelledOutRing(iupacName: string): { en: string; ko: string } | null {
+  const p = parseName(iupacName);
+  if (!p?.cyclo || p.explicitLocant || p.suffix === 'ane') return null;
+  return {
+    en: iupacName.replace(/(ene|ol|one|amine)$/, '-1-$1'),
+    ko: toKorean({ ...p, explicitLocant: true })
   };
 }
 
@@ -145,7 +155,7 @@ export interface Branch {
 const BRANCH: Record<string, string[]> = {
   methyl: ['C'], ethyl: ['C', 'C'], propyl: ['C', 'C', 'C'], butyl: ['C', 'C', 'C', 'C'],
   fluoro: ['F'], chloro: ['Cl'], bromo: ['Br'], iodo: ['I'], nitro: ['NO2'],
-  methoxy: ['O', 'C'], ethoxy: ['O', 'C', 'C']
+  methoxy: ['O', 'C'], ethoxy: ['O', 'C', 'C'], hydroxy: ['OH'], amino: ['NH2'], oxo: ['O']
 };
 
 export function branchesOf(p: ParsedName): Branch[] {
@@ -157,7 +167,7 @@ export function branchesOf(p: ParsedName): Branch[] {
   if (p.suffix === 'amide' || p.suffix === 'amine') add(p.locant, ['NH2']);
   if (p.suffix === 'nitrile') add(1, ['N'], 3);
   if (p.suffix === 'al') add(1, ['H']);
-  for (const s of p.substituents) for (const l of s.locants) add(l, BRANCH[s.name]);
+  for (const s of p.substituents) for (const l of s.locants) add(l, BRANCH[s.name], s.name === 'oxo' ? 2 : 1);
   return out;
 }
 

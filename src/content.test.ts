@@ -144,10 +144,10 @@ test('주소와 화면이 서로 변환된다', () => {
   assert.equal(parseHash('#unit-9-quiz'), null);
 });
 
-test('단원마다 20문제이고 중복이 없다', () => {
+test('단원마다 40문제이고 중복이 없다', () => {
   for (const u of CHEMISTRY_UNITS) {
     const names = u.questions.map((q) => getPrimaryTargetName(answerOf(q).iupacName));
-    assert.equal(new Set(names).size, 20, String(u.id));
+    assert.equal(new Set(names).size, 40, String(u.id));
     for (const q of u.questions) assert.equal(new Set(q.options.map((o) => o.iupacName)).size, 4, q.id);
     for (const q of u.questions) assert.equal(new Set(q.options.map((o) => o.koreanName)).size, 4, q.id);
   }
@@ -211,6 +211,23 @@ test('모든 정답이 최장 주사슬·최소 번호·알파벳 순서를 지�
   }
 });
 
+test('여러 작용기 가운데 순위가 가장 높은 것이 접미어가 된다', () => {
+  const rank = ['acid', 'oate', 'amide', 'nitrile', 'al', 'one', 'ol', 'amine'];
+  const demoted: Record<string, number> = { oxo: rank.indexOf('one'), hydroxy: rank.indexOf('ol'), amino: rank.indexOf('amine') };
+  for (const q of questions) {
+    const p = parseName(answerOf(q).iupacName)!;
+    for (const s of p.substituents) {
+      if (s.name in demoted) assert.ok(rank.includes(p.suffix) && rank.indexOf(p.suffix) < demoted[s.name], answerOf(q).iupacName);
+    }
+  }
+});
+
+test('고리 이름은 1번을 적어도 정답이다', () => {
+  for (const [input, mode] of [['2-메틸사이클로헥산-1-올', 'ko'], ['2-methylcyclohexan-1-ol', 'en']] as const)
+    assert.equal(evaluateUserAnswer(input, '2-메틸사이클로헥산올', '2-methylcyclohexanol', mode).status, 'exact', input);
+  assert.equal(evaluateUserAnswer('3-메틸사이클로헥산-1-올', '2-메틸사이클로헥산올', '2-methylcyclohexanol', 'ko').status, 'wrong');
+});
+
 test('"번호·순서만 틀린" 보기만 정답과 같은 분자다', () => {
   for (const entries of Object.values(EXTRA_ENTRIES)) {
     for (const [answer, ...wrongs] of entries) {
@@ -218,7 +235,7 @@ test('"번호·순서만 틀린" 보기만 정답과 같은 분자다', () => {
         const q = questions.find((x) => answerOf(x).iupacName === answer && x.id.includes('-x-'))!;
         const reason = q.options.find((o) => o.iupacName === w)!.wrongReason!;
         const same = fingerprint(parseName(w)!) === fingerprint(parseName(answer)!);
-        assert.equal(/최소가 아니다|짧게 잡았다|순서가 틀렸다|우선 번호 위반|긴 사슬을 모체로/.test(reason), same, `${answer} / ${w}: ${reason}`);
+        assert.equal(/최소가 아니다|짧게 잡았다|순서가 틀렸다|우선 번호 위반|긴 사슬을 모체로|주요 작용기를 잘못/.test(reason), same, `${answer} / ${w}: ${reason}`);
       }
     }
   }
@@ -375,4 +392,32 @@ test('이름의 모든 조각이 그림의 원자에 연결된다', () => {
       assert.equal(new Set(parts.flatMap((x) => x.bonds)).size, toGraph(p).bonds.length, name);
     }
   }
+});
+
+test('오답 이유가 스스로 모순되지 않는다', () => {
+  for (const q of questions) {
+    for (const o of q.options) {
+      const m = o.wrongReason?.match(/\(([^()]+?)(?:번이|가|이) 아니라 ([^()]+?)번?\)/);
+      if (m) assert.notEqual(m[1], m[2], `${q.id}: ${o.wrongReason}`);
+      const c = o.wrongReason?.match(/\((.+) → 정답은 (.+)\)/);
+      if (c) assert.notEqual(c[1], c[2], `${q.id}: ${o.wrongReason}`);
+    }
+  }
+});
+
+test('새로 지원하는 관용명과 옛 표기도 인정한다', () => {
+  const cases: [string, string, 'ko' | 'en'][] = [
+    ['2-hydroxypropanoic acid', '젖산', 'ko'],
+    ['2-hydroxypropanoic acid', '2-히드록시프로판산', 'ko'],
+    ['2-aminoethan-1-ol', '2-aminoethanol', 'en'],
+    ['nonane', '노난', 'ko'],
+    ['decane', '데칸', 'ko'],
+    ['methanoic acid', 'formic acid', 'en']
+  ];
+  for (const [target, input, mode] of cases) {
+    const a = answerOf(questions.find((q) => answerOf(q).iupacName === target)!);
+    assert.equal(evaluateUserAnswer(input, a.koreanName, a.iupacName, mode).status, 'format-warning', input);
+  }
+  assert.equal(diagnoseMistakeCategory('3-하이드록시프로판산', '2-하이드록시프로판산', '2-hydroxypropanoic acid'), '번호');
+  assert.equal(diagnoseMistakeCategory('데케인', '노네인', 'nonane'), '주사슬');
 });

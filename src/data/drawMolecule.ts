@@ -71,7 +71,7 @@ export function drawMolecule(p: ParsedName, mirrored = false): MoleculeSpec {
       const options = [used[0] + 120, used[0] - 120].sort(
         (a, b) => Math.abs(Math.cos((a * Math.PI) / 180)) - Math.abs(Math.cos((b * Math.PI) / 180))
       );
-      directions = p.suffix === 'nitrile' && carbon.number === 1 ? [used[0] + 180] : own.length === 1 ? [options[1]] : options;
+      directions = p.suffix === 'nitrile' && carbon.number === 1 ? [used[0] + 180] : own.length === 1 ? [options[1]] : own.length === 2 ? options : [used[0] + 180, used[0] + 90, used[0] - 90];
     } else {
       directions = [-30, -150];
     }

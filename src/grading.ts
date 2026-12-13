@@ -1,4 +1,4 @@
-import { alternativeStyles } from './naming.ts';
+import { alternativeStyles, spelledOutRing } from './naming.ts';
 import type { AnswerEvaluation, LanguageMode, MistakeCategory } from './types.ts';
 
 export const MISTAKE_RULE_GUIDE: Record<MistakeCategory, { title: string; advice: string }> = {
@@ -81,7 +81,29 @@ const ACCEPTED_ALIASES: Record<string, { ko?: string[]; en?: string[] }> = {
   'propyl ethanoate': { ko: ['아세트산 프로필', '프로필 아세테이트'], en: ['propyl acetate'] },
   'butyl ethanoate': { ko: ['아세트산 뷰틸', '뷰틸 아세테이트'], en: ['butyl acetate'] },
   cyclohexanamine: { ko: ['사이클로헥실아민'], en: ['cyclohexylamine'] },
-  '2-methylpropan-2-amine': { ko: ['tert-뷰틸아민'], en: ['tert-butylamine'] }
+  '2-methylpropan-2-amine': { ko: ['tert-뷰틸아민'], en: ['tert-butylamine'] },
+  '2,2,4-trimethylpentane': { ko: ['아이소옥테인'], en: ['isooctane'] },
+  ethyne: { ko: ['아세틸렌'], en: ['acetylene'] },
+  methoxybenzene: { ko: ['아니솔'], en: ['anisole'] },
+  '3-chloroprop-1-ene': { ko: ['3-클로로프로펜', '알릴 클로라이드'], en: ['3-chloropropene', 'allyl chloride'] },
+  '1,1,1-trichloroethane': { en: ['methyl chloroform'] },
+  '2,2-dimethylpropan-1-ol': { ko: ['네오펜틸 알코올'], en: ['neopentyl alcohol'] },
+  '2-chloroethan-1-ol': { ko: ['2-클로로에탄올'], en: ['2-chloroethanol'] },
+  '2-methoxyethan-1-ol': { ko: ['2-메톡시에탄올'], en: ['2-methoxyethanol'] },
+  '2-aminoethan-1-ol': { ko: ['2-아미노에탄올', '에탄올아민'], en: ['2-aminoethanol', 'ethanolamine'] },
+  '2-methoxyethan-1-amine': { ko: ['2-메톡시에탄아민'], en: ['2-methoxyethanamine'] },
+  methanal: { ko: ['폼알데하이드', '포름알데하이드'], en: ['formaldehyde'] },
+  '1-chloropropan-2-one': { ko: ['클로로아세톤'], en: ['chloroacetone'] },
+  '1-hydroxypropan-2-one': { ko: ['하이드록시아세톤'], en: ['hydroxyacetone'] },
+  'methanoic acid': { ko: ['폼산', '포름산', '개미산'], en: ['formic acid'] },
+  methanamide: { ko: ['폼아마이드', '포름아마이드'], en: ['formamide'] },
+  'methyl methanoate': { ko: ['메틸 포메이트', '폼산 메틸'], en: ['methyl formate'] },
+  'ethyl methanoate': { ko: ['에틸 포메이트', '폼산 에틸'], en: ['ethyl formate'] },
+  '2,2-dimethylpropanoic acid': { ko: ['피발산'], en: ['pivalic acid'] },
+  '2-hydroxypropanoic acid': { ko: ['젖산', '락트산'], en: ['lactic acid'] },
+  '2-oxopropanoic acid': { ko: ['피루브산'], en: ['pyruvic acid'] },
+  '2-aminopropanoic acid': { ko: ['알라닌'], en: ['alanine'] },
+  '2-amino-3-methylbutanoic acid': { ko: ['발린'], en: ['valine'] }
 };
 
 export const getPrimaryTargetName = (rawName: string): string => {
@@ -114,6 +136,8 @@ const modernizeKorean = (text: string): string =>
     .replace(/디(?=메틸|에틸|클로로|브로모)/g, '다이')
     .replace(/트리(?=메틸|에틸|클로로|브로모)/g, '트라이')
     .replace(/시클로/g, '사이클로')
+    .replace(/히드록시/g, '하이드록시')
+    .replace(/요오도/g, '아이오도')
     .replace(/니트로/g, '나이트로')
     .replace(/니트릴/g, '나이트릴')
     .replace(/아미드/g, '아마이드')
@@ -128,7 +152,9 @@ const modernizeKorean = (text: string): string =>
     .replace(/펜탄$/, '펜테인')
     .replace(/헥산$/, '헥세인')
     .replace(/헵탄$/, '헵테인')
-    .replace(/옥탄$/, '옥테인');
+    .replace(/옥탄$/, '옥테인')
+    .replace(/노난$/, '노네인')
+    .replace(/데칸$/, '데케인');
 
 const hasHangul = (text: string): boolean => /[ᄀ-ᇿ㄰-㆏가-힣]/.test(text);
 
@@ -171,13 +197,13 @@ const SUFFIXES: Record<'ko' | 'en', [key: string, ending: string][]> = {
 };
 
 const SUBSTITUENT = {
-  ko: /^(?:다이|트라이|테트라|메틸|에틸|프로필|뷰틸|플루오로|클로로|브로모|아이오도|나이트로|아미노|사이아노|메톡시|에톡시)/,
-  en: /^(?:di|tri|tetra|methyl|ethyl|propyl|butyl|fluoro|chloro|bromo|iodo|nitro|amino|cyano|methoxy|ethoxy)/
+  ko: /^(?:다이|트라이|테트라|메틸|에틸|프로필|뷰틸|플루오로|클로로|브로모|아이오도|나이트로|하이드록시|옥소|아미노|사이아노|메톡시|에톡시)/,
+  en: /^(?:di|tri|tetra|methyl|ethyl|propyl|butyl|fluoro|chloro|bromo|iodo|nitro|hydroxy|oxo|amino|cyano|methoxy|ethoxy)/
 };
 
 const STEM = {
-  ko: /^(사이클로)?(메|에|프로|뷰|펜|헥|헵|옥|벤)/,
-  en: /^(cyclo)?(meth|eth|prop|but|pent|hept|hex|oct|benz)/
+  ko: /^(사이클로)?(메|에|프로|뷰|펜|헥|헵|옥|노|데|벤)/,
+  en: /^(cyclo)?(meth|eth|prop|but|pent|hept|hex|oct|non|dec|benz)/
 };
 
 /** 이름을 치환기 목록 + 탄소 어간 + 접미어로 나눈다. */
@@ -250,6 +276,12 @@ export const evaluateUserAnswer = (
   const compactRaw = compactChemicalName(raw);
   const modernRaw = compactChemicalName(modernizeKorean(normalizeChemicalName(raw)));
 
+  // 고리에서 생략하는 1번을 적은 이름(2-메틸사이클로헥산-1-올)도 바른 표기다.
+  const full = spelledOutRing(primaryEn);
+  if (full && ((acceptsKo && compactRaw === compactChemicalName(full.ko)) || (acceptsEn && compactRaw === compactChemicalName(full.en)))) {
+    return { status: 'exact', recommended, message: '정답입니다! 고리에서는 1번을 생략해도 됩니다.' };
+  }
+
   // 위치 번호를 모체 앞에 두는 구형 표기(2-메틸-1-프로펜)도 같은 정답이다.
   const oldStyle = [...(acceptsKo ? styles.ko : []), ...(acceptsEn ? styles.en : [])].find((style) =>
     [normalizeChemicalName(raw), modernizeKorean(normalizeChemicalName(raw))].includes(style)
@@ -259,11 +291,11 @@ export const evaluateUserAnswer = (
     return { status: 'exact', recommended: modern, message: `정답입니다! 최신 표기는 "${modern}"입니다.` };
   }
 
-  const matchesKo = [...extractAliases(koreanRaw), ...(extra.ko ?? []), ...styles.ko].some((alias) => {
+  const matchesKo = [...extractAliases(koreanRaw), ...(extra.ko ?? []), ...styles.ko, ...(full ? [full.ko] : [])].some((alias) => {
     const compact = compactChemicalName(alias);
     return compact === compactRaw || compact === modernRaw;
   });
-  const matchesEn = [...extractAliases(iupacRaw), ...(extra.en ?? []), ...styles.en].some(
+  const matchesEn = [...extractAliases(iupacRaw), ...(extra.en ?? []), ...styles.en, ...(full ? [full.en] : [])].some(
     (alias) => compactChemicalName(alias) === compactRaw
   );
 

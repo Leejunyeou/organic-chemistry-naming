@@ -16,8 +16,10 @@ const CLASS_NAME: Record<Suffix, string> = {
 function classOf(iupacName: string): string {
   const p = parseName(iupacName);
   if (!p) return '';
-  if (p.substituents.some((s) => s.name.endsWith('oxy'))) return '에터';
+  const prefixOnly = p.suffix === 'ane' || p.suffix === 'benzene';
+  if (prefixOnly && p.substituents.some((s) => s.name === 'methoxy' || s.name === 'ethoxy')) return '에터';
   if (p.suffix === 'ane' && p.substituents.some((s) => /^(fluoro|chloro|bromo|iodo)$/.test(s.name))) return '할로젠화합물';
+  if (p.suffix === 'ane' && p.substituents.some((s) => s.name === 'nitro')) return '나이트로 화합물';
   return (p.cyclo && (p.suffix === 'ane' || p.suffix === 'ene') ? '사이클로' : '') + CLASS_NAME[p.suffix];
 }
 
