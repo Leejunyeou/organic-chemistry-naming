@@ -4,6 +4,7 @@ import { CHEMISTRY_UNITS, MOLECULES } from './data/course.ts';
 import { DEEP_CONCEPTS, DEEP_FORMULAS, DEEP_MOLECULES } from './data/deepConcepts.ts';
 import { EXTRA_ENTRIES } from './data/extraQuestions.ts';
 import type { MoleculeSpec } from './data/molecules.ts';
+import { drawSet, SET_SIZE } from './draw.ts';
 import { diagnoseMistakeCategory, evaluateUserAnswer, getPrimaryTargetName } from './grading.ts';
 import { locateParts, nameParts } from './highlight.ts';
 import { alternativeStyles, fingerprint, parseName, toGraph, toKorean, type ParsedName } from './naming.ts';
@@ -420,4 +421,33 @@ test('새로 지원하는 관용명과 옛 표기도 인정한다', () => {
   }
   assert.equal(diagnoseMistakeCategory('3-하이드록시프로판산', '2-하이드록시프로판산', '2-hydroxypropanoic acid'), '번호');
   assert.equal(diagnoseMistakeCategory('데케인', '노네인', 'nonane'), '주사슬');
+});
+
+test('퀴즈·심화는 40문제가 한 번씩 다 나온 뒤에야 반복된다', () => {
+  for (const u of CHEMISTRY_UNITS) {
+    let drawn: string[] = [];
+    let previous: string[] = [];
+    for (let cycle = 0; cycle < 5; cycle++) {
+      const seen = new Set<string>();
+      for (let round = 0; round < 4; round++) {
+        const result = drawSet(u.questions, drawn);
+        const ids = result.set.map((q) => q.id);
+        assert.equal(new Set(ids).size, SET_SIZE);
+        assert.ok(!ids.some((id) => previous.includes(id)), '바로 앞 회차와 겹침');
+        ids.forEach((id) => seen.add(id));
+        drawn = result.drawn;
+        previous = ids;
+      }
+      assert.equal(seen.size, 40);
+    }
+  }
+  // 문제 수가 회차 크기로 나누어떨어지지 않아도 남은 문제가 먼저 나온다.
+  const bank = Array.from({ length: 13 }, (_, i) => ({ id: String(i) }));
+  const first = drawSet(bank, []);
+  const second = drawSet(bank, first.drawn);
+  assert.equal(new Set([...first.set, ...second.set]).size, 13);
+  assert.equal(new Set(second.set).size, SET_SIZE);
+  // 순서도 문제 은행 순서가 아니라 섞여 나온다.
+  const orders = new Set(Array.from({ length: 20 }, () => drawSet(bank.slice(0, 10), []).set.map((q) => q.id).join()));
+  assert.ok(orders.size > 1);
 });

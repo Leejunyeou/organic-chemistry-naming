@@ -2,6 +2,7 @@ export const STORAGE_KEY = 'organic_chem_progress_v3';
 export const SESSION_KEY = 'organic_chem_session_v3';
 export const MISTAKE_KEY = 'organic_chem_mistakes_v3';
 export const LANGUAGE_KEY = 'organic_chem_language_v3';
+export const DRAWN_KEY = 'organic_chem_drawn_v3';
 export const BOOKMARK_KEY = 'organic_chem_bookmarks_v3';
 
 export const safeLoad = <T,>(key: string, fallback: T): T => {

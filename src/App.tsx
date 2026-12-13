@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Modal } from './components.tsx';
 import { CHEMISTRY_UNITS } from './data/course.ts';
+import { drawSet, SET_SIZE, shuffle } from './draw.ts';
 import { evaluateUserAnswer, MISTAKE_RULE_GUIDE } from './grading.ts';
 import {
   IconArrowLeft,
@@ -28,7 +29,7 @@ import { QuizScreen } from './screens/QuizScreen.tsx';
 import { ReviewScreen } from './screens/ReviewScreen.tsx';
 import { SavedScreen } from './screens/SavedScreen.tsx';
 import { ResultScreen } from './screens/ResultScreen.tsx';
-import { LANGUAGE_KEY, MISTAKE_KEY, safeLoad, safeSave, SESSION_KEY, STORAGE_KEY } from './storage.ts';
+import { DRAWN_KEY, LANGUAGE_KEY, MISTAKE_KEY, safeLoad, safeSave, SESSION_KEY, STORAGE_KEY } from './storage.ts';
 import type {
   AdvancedAnswer,
   AnswerEvaluation,
@@ -38,17 +39,9 @@ import type {
   MistakeRecord,
   QuizQuestion,
   UnitActivityMode,
+  UnitData,
   UnitProgress
 } from './types.ts';
-
-const shuffle = <T,>(items: T[]): T[] => {
-  const next = [...items];
-  for (let i = next.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [next[i], next[j]] = [next[j], next[i]];
-  }
-  return next;
-};
 
 const CONCEPT_SECTIONS = [
   ['sec-rules', '1. 핵심 규칙'],
@@ -58,14 +51,6 @@ const CONCEPT_SECTIONS = [
   ['sec-deep', '5. 심화 개념'],
   ['sec-checks', '6. 심화 확인']
 ];
-
-const SET_SIZE = 10;
-
-/** 문제 은행에서 한 회차 분량을 뽑는다. 쉬운 문제부터 나오도록 원래 순서는 유지한다. */
-const drawSet = (questions: QuizQuestion[]): QuizQuestion[] => {
-  const picked = new Set(shuffle(questions).slice(0, SET_SIZE));
-  return questions.filter((q) => picked.has(q));
-};
 
 const scrollToTop = () => window.scrollTo({ top: 0 });
 
@@ -213,6 +198,7 @@ export function App() {
     safeSave(STORAGE_KEY, null);
     safeSave(SESSION_KEY, null);
     safeSave(MISTAKE_KEY, null);
+    safeSave(DRAWN_KEY, null);
     setResetModalMode('none');
   };
 
@@ -269,6 +255,15 @@ export function App() {
     scrollToTop();
   };
 
+  /** 이미 나온 문제를 활동·단원별로 기억해 두고 새 회차를 뽑는다. */
+  const draw = (mode: 'quiz' | 'advanced', unit: UnitData): QuizQuestion[] => {
+    const history = safeLoad<Record<string, string[]>>(DRAWN_KEY, {});
+    const key = `${mode}-${unit.id}`;
+    const { set, drawn } = drawSet(unit.questions, history[key] ?? []);
+    safeSave(DRAWN_KEY, { ...history, [key]: drawn });
+    return set;
+  };
+
   const handleStartQuiz = (
     unitId: number,
     customQuestions?: QuizQuestion[],
@@ -277,7 +272,7 @@ export function App() {
     savedAnswers: Record<string, string> = {}
   ) => {
     const unit = CHEMISTRY_UNITS.find((u) => u.id === unitId) || CHEMISTRY_UNITS[0];
-    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : drawSet(unit.questions);
+    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : draw('quiz', unit);
     // 앞 문항 답안이 모두 남아 있을 때만 중간부터 이어서 푼다.
     const canResume = startIndex < qList.length && qList.slice(0, startIndex).every((q) => savedAnswers[q.id]);
     const safeIdx = canResume ? startIndex : 0;
@@ -302,7 +297,7 @@ export function App() {
     savedAnswers: Record<string, AdvancedAnswer> = {}
   ) => {
     const unit = CHEMISTRY_UNITS.find((u) => u.id === unitId) || CHEMISTRY_UNITS[0];
-    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : drawSet(unit.questions);
+    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : draw('advanced', unit);
     // 앞 문항 답안이 모두 남아 있을 때만 중간부터 이어서 푼다.
     const canResume = startIndex < qList.length && qList.slice(0, startIndex).every((q) => savedAnswers[q.id]);
     const safeIdx = canResume ? startIndex : 0;
