@@ -65,6 +65,16 @@ export interface QuizQuestion {
     substituents: string;
     summary: string;
   };
+  /** 이름이 아니라 작용기를 묻는 문제에만 있다. */
+  group?: {
+    kind: 'main' | 'role';
+    /** 바탕이 된 이름 맞히기 문제. 북마크와 복습은 이 문제로 기록한다. */
+    baseId: string;
+    /** 물어보는 이름 조각의 순번 */
+    piece: number;
+    reason: string;
+    name: string;
+  };
 }
 
 export interface UnitData {

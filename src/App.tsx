@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AppHeader } from './AppHeader.tsx';
 import { CHEMISTRY_UNITS } from './data/course.ts';
+import { mixGroupQuestions, toGroupQuestion } from './data/groupQuestions.ts';
 import { drawSet, SET_SIZE, shuffle } from './draw.ts';
 import { evaluateUserAnswer, MISTAKE_RULE_GUIDE } from './grading.ts';
 import { IconCheckCircle, IconListChecks, IconRotateCcw } from './icons.tsx';
@@ -36,8 +37,9 @@ const focusInput = (input: HTMLInputElement | null) => {
 };
 
 // 원본 데이터는 정답이 항상 1→2→3→4번 순서라서 풀 때마다 보기를 섞는다.
+// 역할을 묻는 문제는 보기가 늘 같으므로 순서를 고정한다.
 const withShuffledOptions = (questions: QuizQuestion[]): QuizQuestion[] =>
-  questions.map((q) => ({ ...q, options: shuffle(q.options) }));
+  questions.map((q) => (q.group?.kind === 'role' ? q : { ...q, options: shuffle(q.options) }));
 
 // 한글 조합 중 Enter, 길게 누른 키, 다른 버튼·링크 위의 키 입력은 단축키로 처리하지 않는다.
 const shouldIgnoreKey = (e: KeyboardEvent): boolean =>
@@ -164,7 +166,7 @@ export function App() {
     savedAnswers: Record<string, string> = {}
   ) => {
     const unit = CHEMISTRY_UNITS.find((u) => u.id === unitId) || CHEMISTRY_UNITS[0];
-    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : draw('quiz', unit);
+    const qList = customQuestions && customQuestions.length > 0 ? customQuestions : mixGroupQuestions(draw('quiz', unit));
     // 앞 문항 답안이 모두 남아 있을 때만 중간부터 이어서 푼다.
     const canResume = startIndex < qList.length && qList.slice(0, startIndex).every((q) => savedAnswers[q.id]);
     const safeIdx = canResume ? startIndex : 0;
@@ -213,7 +215,10 @@ export function App() {
       handleOpenConcept(1);
       return;
     }
-    const savedSet = lastSession.questionIds?.map((id) => allQuestionsMap[id]).filter(Boolean);
+    const savedSet = lastSession.questionIds?.flatMap((id) => {
+      const base = allQuestionsMap[id.split('#')[0]];
+      return base ? [toGroupQuestion(base, id)] : [];
+    });
     if (lastSession.mode === 'concept') handleOpenConcept(lastSession.unitId);
     else if (lastSession.mode === 'typing') handleStartTyping(lastSession.unitId, lastSession.questionIndex);
     else if (lastSession.mode === 'quiz') handleStartQuiz(
@@ -335,8 +340,10 @@ export function App() {
       activeQuestions.forEach((q) => {
         const ans = q.id === currentQuestion.id ? selectedOptionId : userAnswers[q.id];
         if (ans === q.correctOptionId) correctCount += 1;
-        else wrongIds.push(q.id);
+        else wrongIds.push(q.group?.baseId ?? q.id);
       });
+      // 작용기 문제를 맞힌 것만으로 이름을 틀린 기록을 지우지 않는다. 다시 풀기에서는 방금 틀린 문제이므로 지운다.
+      const retried = activeQuestions.map((q) => (isRetryWrongMode && q.group ? q.group.baseId : q.id));
       const score = Math.round((correctCount / total) * 100);
       setProgressMap((prev) => {
         const existing = getOrCreateProgress(prev, selectedUnitId);
@@ -347,7 +354,7 @@ export function App() {
             ...existing,
             quizBestScore: isRetryWrongMode ? existing.quizBestScore : best,
             wrongQuestionIds: [
-              ...existing.wrongQuestionIds.filter((id) => !activeQuestions.some((q) => q.id === id)),
+              ...existing.wrongQuestionIds.filter((id) => !retried.includes(id) && !wrongIds.includes(id)),
               ...wrongIds
             ],
             updatedAt: new Date().toISOString()
@@ -667,7 +674,9 @@ export function App() {
                   question: q,
                   correct: chosen?.id === q.correctOptionId,
                   userAnswer: chosen?.koreanName ?? '미응답',
-                  correctAnswer: `${answer?.koreanName} · ${answer?.iupacName}`,
+                  correctAnswer: q.group
+                    ? `${q.group.kind === 'main' ? '주요 작용기' : '칠해진 부분'}: ${answer?.koreanName}`
+                    : `${answer?.koreanName} · ${answer?.iupacName}`,
                   note: chosen?.wrongReason
                 };
               })}

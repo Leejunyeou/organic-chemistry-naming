@@ -4,7 +4,7 @@
 
 ## 실행
 
-Node.js 22.18 이상과 pnpm이 필요합니다.
+Node.js 24와 pnpm이 필요합니다. Vercel도 `package.json`의 `engines`(24.x)에 맞춰 Node 24로 빌드합니다.
 
 - `pnpm install`: 처음 한 번
 - `pnpm dev`: 개발 서버
@@ -22,6 +22,8 @@ Node.js 22.18 이상과 pnpm이 필요합니다.
 | 파일 | 내용 |
 | --- | --- |
 | `src/data/units.ts` | 단원, 규칙 설명, 기본 문제 |
+| `src/data/functionalGroups.ts` | 작용기 우선순위 표, 단원별 작용기·치환기 구분 설명과 확인 문제 |
+| `src/data/groupQuestions.ts` | 퀴즈에 섞는 작용기 문제(주요 작용기 찾기, 칠해진 부분의 역할) 생성 |
 | `src/data/deepConcepts.ts` | 단원별 보충 규칙, 심화 개념, 심화 확인 문제 |
 | `src/data/extraQuestions.ts` | 추가 문제. 정답과 오답 보기를 영문 이름으로만 적으면 그림·한글명·해설이 자동으로 만들어집니다 |
 | `src/data/molecules.ts` | 분자 구조 그림 |

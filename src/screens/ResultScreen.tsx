@@ -1,4 +1,6 @@
 import { BookmarkButton } from '../bookmarks.tsx';
+import { MOLECULES } from '../data/course.ts';
+import { groupMarks } from '../data/groupQuestions.ts';
 import { IconArrowRight, IconCheckCircle, IconRotateCcw, IconXCircle } from '../icons.tsx';
 import { MoleculeRenderer } from '../Molecule.tsx';
 import type { QuizQuestion } from '../types.ts';
@@ -66,7 +68,11 @@ export function ResultScreen({
           {rows.map((row) => (
             <li key={row.question.id} className="p-4 sm:p-5 flex items-center gap-4">
               <div className="w-24 sm:w-32 shrink-0">
-                <MoleculeRenderer moleculeId={row.question.moleculeId} size="sm" />
+                <MoleculeRenderer
+                  moleculeId={row.question.moleculeId}
+                  highlight={groupMarks(row.question, MOLECULES[row.question.moleculeId])}
+                  size="sm"
+                />
               </div>
               <div className="min-w-0 flex-1 text-sm space-y-1">
                 <div className="flex items-start gap-1.5 font-bold text-slate-900">
@@ -85,7 +91,7 @@ export function ResultScreen({
                 )}
                 {row.note && <p className="text-xs sm:text-sm text-slate-600">{row.note}</p>}
               </div>
-              <BookmarkButton id={row.question.id} />
+              <BookmarkButton id={row.question.group?.baseId ?? row.question.id} />
             </li>
           ))}
         </ul>
