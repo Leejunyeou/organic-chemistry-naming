@@ -4,7 +4,7 @@
 
 ## 실행
 
-Node.js 22.18 이상과 pnpm이 필요합니다.
+Node.js 24와 pnpm이 필요합니다. Vercel도 `package.json`의 `engines`(24.x)에 맞춰 Node 24로 빌드합니다.
 
 - `pnpm install`: 처음 한 번
 - `pnpm dev`: 개발 서버
