@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { CHEMISTRY_UNITS, MOLECULES } from './data/course.ts';
 import { DEEP_CONCEPTS, DEEP_FORMULAS, DEEP_MOLECULES } from './data/deepConcepts.ts';
@@ -510,4 +511,16 @@ test('퀴즈 한 회차에 작용기 문제를 섞어도 분자와 문제 수는
       for (const q of mixed) assert.deepEqual(toGroupQuestion(set.find((s) => s.id === q.id.split('#')[0])!, q.id), q);
     }
   }
+});
+
+test('개념 화면의 목차와 본문 섹션이 같은 번호로 모두 있다', () => {
+  const read = (name: string) => readFileSync(new URL(`./screens/${name}.tsx`, import.meta.url), 'utf8');
+  const screen = read('ConceptScreen');
+  // 화면을 나누거나 합칠 때 섹션이 통째로 빠지는 일을 막는다.
+  for (const part of ['GroupLesson', 'DeepConcepts']) assert.match(screen, new RegExp(`<${part} `), part);
+  const body = screen + read('GroupLesson') + read('DeepConcepts');
+  const toc = [...screen.matchAll(/\['(sec-[a-z]+)', '(\d)\. /g)].map((m) => [m[1], m[2]]);
+  const sections = [...body.matchAll(/id="(sec-[a-z]+)"[\s\S]*?(\d)\. [가-힣]/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(toc.map(([, n]) => n), ['1', '2', '3', '4', '5', '6', '7']);
+  assert.deepEqual(sections.sort((a, b) => a[1].localeCompare(b[1])), toc);
 });

@@ -11,14 +11,16 @@ import {
 import { FormulaDisplay, MoleculeRenderer } from '../Molecule.tsx';
 import type { UnitData } from '../types.ts';
 import { DeepConcepts } from './DeepConcepts.tsx';
+import { GroupLesson } from './GroupLesson.tsx';
 
 const CONCEPT_SECTIONS = [
-  ['sec-rules', '1. 핵심 규칙'],
-  ['sec-compare', '2. 비교 문제'],
-  ['sec-affixes', '3. 접두어·접미어'],
-  ['sec-guided', '4. 단계별 풀이'],
-  ['sec-deep', '5. 심화 개념'],
-  ['sec-checks', '6. 심화 확인']
+  ['sec-groups', '1. 작용기와 치환기'],
+  ['sec-rules', '2. 핵심 규칙'],
+  ['sec-compare', '3. 비교 문제'],
+  ['sec-affixes', '4. 접두어·접미어'],
+  ['sec-guided', '5. 단계별 풀이'],
+  ['sec-deep', '6. 심화 개념'],
+  ['sec-checks', '7. 심화 확인']
 ];
 
 /**
@@ -85,10 +87,12 @@ export function ConceptScreen({
         </nav>
       </div>
 
-      {/* 1. 규칙 → 구조 표시 → 정답 예시 → 흔한 오답 → 틀린 이유 */}
+      <GroupLesson key={`groups-${unit.id}`} unitId={unit.id} onZoom={onZoom} />
+
+      {/* 2. 규칙 → 구조 표시 → 정답 예시 → 흔한 오답 → 틀린 이유 */}
       <section id="sec-rules" className="space-y-4 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg sm:text-xl font-bold text-slate-900">1. 핵심 규칙</h2>
+          <h2 className="text-lg sm:text-xl font-bold text-slate-900">2. 핵심 규칙</h2>
           <button
             type="button"
             onClick={() => setShowConceptNumbers((p) => !p)}
@@ -142,11 +146,11 @@ export function ConceptScreen({
         </div>
       </section>
 
-      {/* 2. "둘 중 어느 쪽이 맞나?" 인터랙티브 비교 문제 */}
+      {/* 3. "둘 중 어느 쪽이 맞나?" 인터랙티브 비교 문제 */}
       <section id="sec-compare" className="border border-blue-200 rounded-xl p-5 sm:p-6 bg-blue-50/30 space-y-4 scroll-mt-20">
         <div className="space-y-1">
           <h2 className="text-base sm:text-lg font-bold text-slate-900">
-            2. 둘 중 어느 쪽이 맞을까요?
+            3. 둘 중 어느 쪽이 맞을까요?
           </h2>
           <p className="text-sm text-slate-700">{unit.comparisonQuiz.prompt}</p>
         </div>
@@ -202,9 +206,9 @@ export function ConceptScreen({
         )}
       </section>
 
-      {/* 3. 주요 접두어와 접미어 표 */}
+      {/* 4. 주요 접두어와 접미어 표 */}
       <section id="sec-affixes" className="border border-slate-200 rounded-xl p-5 bg-white space-y-3 scroll-mt-20">
-        <h2 className="text-lg font-bold text-slate-900">3. 주요 접두어와 접미어</h2>
+        <h2 className="text-lg font-bold text-slate-900">4. 주요 접두어와 접미어</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-sm">
             <thead>
@@ -229,11 +233,11 @@ export function ConceptScreen({
         </div>
       </section>
 
-      {/* 4. 단계별 능동 풀이 (주사슬 → 번호 → 치환기 → 최종 명명) */}
+      {/* 5. 단계별 능동 풀이 (주사슬 → 번호 → 치환기 → 최종 명명) */}
       <section id="sec-guided" className="border border-slate-200 rounded-xl p-5 sm:p-6 bg-white space-y-5 scroll-mt-20">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-bold text-slate-900">4. 단계별 풀이</h2>
+            <h2 className="text-lg font-bold text-slate-900">5. 단계별 풀이</h2>
           </div>
           {guidedCompleted && (
             <button
